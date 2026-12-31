@@ -1,20 +1,20 @@
 # merkle-audit
 
-Utilitario em C++20 para selagem, auditoria e provas de inclusao de diretorios com Arvore de Merkle sobre SHA-256 (FIPS 180-4) proprio e separacao de dominio. Sem dependencias externas.
+Utilitario em C++20 para selagem, auditoria e provas de inclusao de diretórios com Árvore de Merkle sobre SHA-256 (FIPS 180-4) próprio e separacao de dominio. Sem dependências externas.
 
-## Modelo criptografico
+## Modelo criptográfico
 
-Arvores de Merkle ingenuas que aplicam o mesmo `H(x)` em folhas e nos internos ficam vulneraveis a ataques de segunda pre-imagem: um no interno de 64 bytes (`left || right`) pode ser apresentado como folha, ou vice-versa. Esta implementacao aplica separacao explicita de dominio por prefixo de byte:
+Árvores de Merkle ingenuas que aplicam o mesmo `H(x)` em folhas e nos internos ficam vulneraveis a ataques de segunda pre-imagem: um no interno de 64 bytes (`left || right`) pode ser apresentado como folha, ou vice-versa. Esta implementação aplica separacao explicita de dominio por prefixo de byte:
 
 - **Folha (`0x00`):** `SHA256(0x00 || len_be64(path) || path || SHA256(content))`
 - **No interno (`0x01`):** `SHA256(0x01 || left || right)`
-- **Arvore vazia (`0x02`):** `SHA256(0x02)`
+- **Árvore vazia (`0x02`):** `SHA256(0x02)`
 
-O comprimento do caminho em 64 bits big-endian elimina ambiguidade de fronteira entre `path` e `content_hash`. Folhas sao ordenadas lexicograficamente pelo caminho relativo POSIX (`/`), tornando a raiz independente do sistema de arquivos e da ordem de leitura.
+O comprimento do caminho em 64 bits big-endian elimina ambiguidade de fronteira entre `path` e `content_hash`. Folhas são ordenadas lexicograficamente pelo caminho relativo POSIX (`/`), tornando a raiz independente do sistema de arquivos e da ordem de leitura.
 
-Nos niveis com quantidade impar de nos, o ultimo no e promovido sem duplicacao para o nivel seguinte. Isso evita a ambiguidade estrutural de duplicacao de folhas (classe CVE-2012-2459) e reduz o tamanho da prova.
+Nos níveis com quantidade impar de nos, o ultimo no e promovido sem duplicacao para o nível seguinte. Isso evita a ambiguidade estrutural de duplicacao de folhas (classe CVE-2012-2459) e reduz o tamanho da prova.
 
-## Compilacao e testes
+## Compilação e testes
 
 Requisitos: `g++` com suporte a C++20 e `make`.
 
@@ -53,10 +53,10 @@ make clean
 ./build/merkle-audit prove release-v1.merkle bin/app | ./build/merkle-audit check-proof - --root <64-hex-root>
 ```
 
-### Codigos de saida
+### Códigos de saída
 
-- `0`: operacao concluida, arvore integra, arvores identicas ou prova valida.
-- `1`: divergencia detectada em `verify`/`diff`, caminho ausente em `prove` ou prova invalida em `check-proof`.
+- `0`: operação concluida, árvore integra, árvores identicas ou prova válida.
+- `1`: divergencia detectada em `verify`/`diff`, caminho ausente em `prove` ou prova inválida em `check-proof`.
 - `2`: erro de argumento, IO ou manifesto/prova malformados.
 
 ## Formato do manifesto `.merkle`
@@ -78,15 +78,15 @@ make clean
 }
 ```
 
-Ao carregar um manifesto, o programa recalcula cada `leaf_hash` a partir de `path` e `content_hash`, reconstroi a arvore inteira e confirma se a raiz coincide com `root`. Qualquer alteracao de 1 bit no arquivo JSON e rejeitada antes da comparacao com o disco.
+Ao carregar um manifesto, o programa recalcula cada `leaf_hash` a partir de `path` e `content_hash`, reconstroi a árvore inteira e confirma se a raiz coincide com `root`. Qualquer alteração de 1 bit no arquivo JSON e rejeitada antes da comparação com o disco.
 
 ## Fluxo de auditoria de releases
 
 1. No build reproduzivel, execute `merkle-audit seal ./dist -o dist.merkle` e publique apenas o `root` (64 hex) em canal assinado (tag GPG, release note ou log de transparencia).
 2. Para validar o artefato completo localmente, baixe `./dist` e `dist.merkle`, confirme que o `root` exibido por `merkle-audit verify` coincide com o publicado e verifique a integridade de todos os arquivos.
-3. Para auditar um unico arquivo sem baixar o release inteiro, solicite a prova JSON (`prove`) e execute `check-proof` comparando contra o `root` confiavel. A verificacao tem custo `O(log N)` em hashes SHA-256.
-4. Entre duas versoes, `merkle-audit diff v1.merkle v2.merkle --json` enumera exatamente os caminhos adicionados, removidos e alterados.
+3. Para auditar um único arquivo sem baixar o release inteiro, solicite a prova JSON (`prove`) e execute `check-proof` comparando contra o `root` confiavel. A verificação tem custo `O(log N)` em hashes SHA-256.
+4. Entre duas versões, `merkle-audit diff v1.merkle v2.merkle --json` enumera exatamente os caminhos adicionados, removidos e alterados.
 
-## Licenca
+## Licença
 
 MIT. Consulte `LICENSE`.
